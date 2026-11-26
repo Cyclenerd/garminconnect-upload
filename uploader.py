@@ -40,7 +40,7 @@ def upload_fit_files(folder: str, email: str, password: str, token_store: str = 
     folder_path = Path(folder)
 
     if not folder_path.is_dir():
-        print(f"Error: Folder '{folder}' does not exist")
+        print(f"❌ Error: Folder '{folder}' does not exist")
         sys.exit(1)
 
     # State file is always stored in the upload folder
@@ -54,10 +54,10 @@ def upload_fit_files(folder: str, email: str, password: str, token_store: str = 
     fit_files = sorted(folder_path.glob("*.fit"))
 
     if not fit_files:
-        print(f"No FIT files found in '{folder}'")
+        print(f"ℹ️  No FIT files found in '{folder}'")
         return
 
-    print(f"Found {len(fit_files)} FIT file(s)")
+    print(f"📂 Found {len(fit_files)} FIT file(s)")
 
     # Identify new files
     new_files = []
@@ -67,36 +67,38 @@ def upload_fit_files(folder: str, email: str, password: str, token_store: str = 
             new_files.append(fit_file)
 
     if not new_files:
-        print("All files have been uploaded previously. Nothing to do.")
+        print("⏭️  All files have been uploaded previously. Nothing to do.")
         return
 
-    print(f"Found {len(new_files)} new file(s) to upload")
+    print(f"🆕  Found {len(new_files)} new file(s) to upload")
 
     # Connect to Garmin
     try:
-        print("Authenticating with Garmin Connect...")
+        print("🔐 Authenticating with Garmin Connect...")
         garmin = Garmin(email, password, prompt_mfa=prompt_mfa)
         garmin.login(tokenstore=token_store)
-        print("Authentication successful")
+        print("✅ Authentication successful")
     except Exception as e:
-        print(f"Error: Failed to authenticate with Garmin Connect: {e}")
+        print(f"❌ Error: Failed to authenticate with Garmin Connect: {e}")
         garmin.logout(tokenstore=token_store)
         sys.exit(1)
 
     # Upload new files
+    uploaded_count = 0
     for fit_file in new_files:
         try:
-            print(f"Uploading '{fit_file.name}'...", end=" ", flush=True)
+            print(f"⬆️  Uploading {fit_file.name}...", end=" ", flush=True)
             garmin.upload_activity(str(fit_file))
             uploaded_files[fit_file.name] = True
-            print("✓ Done")
+            print("✅ Done")
+            uploaded_count += 1
         except Exception as e:
-            print(f"✗ Error: {e}")
+            print(f"❌ Error: {e}")
 
     # Save state
     state["uploaded_files"] = uploaded_files
     save_state(state, state_file)
-    print(f"\nUpload complete. State saved to '{state_file}'")
+    print(f"\n📊 Upload complete: {uploaded_count}/{len(new_files)} successful")
 
 
 def main():
@@ -134,9 +136,14 @@ Examples:
 
     args = parser.parse_args()
 
+    print("🏃 Garmin Connect FIT File Uploader")
+    print("=========================================")
+
     if not args.email:
-        print("Error: Email not provided via -e/--email or GARMIN_EMAIL environment variable")
+        print("❌ Error: Email not provided via -e/--email or GARMIN_EMAIL environment variable")
         sys.exit(1)
+
+    print(f"\n👤 Email: {args.email}")
 
     if os.path.exists(args.tokenstore):
         password = args.password
@@ -144,7 +151,7 @@ Examples:
         # Prompt for password only if no stored tokens exist
         password = args.password
         if not password:
-            password = getpass.getpass("Garmin Connect password: ")
+            password = getpass.getpass("🔑 Garmin Connect password: ")
 
     upload_fit_files(args.folder, args.email, password, args.tokenstore)
 
