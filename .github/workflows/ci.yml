@@ -30,3 +30,6 @@ jobs:
       - name: 🔍 Lint with flake8
         run: |
           flake8 --ignore=W292,W503 --max-line-length=127 --show-source --statistics *.py
+
+      - name: 🌡️ Test
+        run: ./uploader.py --help
